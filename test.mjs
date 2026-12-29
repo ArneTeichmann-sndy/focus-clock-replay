@@ -1,0 +1,14 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {replay} from './clock.mjs';
+const simulate = (...steps) => replay(steps.map(([at,type])=>({at,type})),100).trace.at(-1);
+const go = [0,'start'];
+test('sleep',()=>assert.equal(simulate(go,[400,'wake']).remaining,0));
+test('single completion',()=>assert.equal(simulate(go,[100,'tick'],[150,'visible']).completions,1));
+test('pause',()=>assert.equal(simulate(go,[10,'pause'],[400,'wake']).remaining,90));
+test('resume',()=>assert.equal(simulate(go,[10,'pause'],[400,'resume'],[440,'tick']).remaining,50));
+test('reload',()=>assert.equal(simulate(go,[50,'reload']).remaining,50));
+test('duplicate start',()=>assert.equal(simulate(go,[30,'start']).remaining,70));
+test('reset',()=>assert.equal(simulate(go,[80,'reset']).phase,'idle'));
+test('bad clock',()=>assert.throws(()=>simulate(go,[50,'tick'],[20,'wake'])));
+test('drift',()=>assert.equal(replay([{type:'start',at:0},{type:'wake',at:110,observed:{remaining:40}}],100).alerts[0].expected,0));
